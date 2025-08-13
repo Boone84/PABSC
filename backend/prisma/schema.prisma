@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String?
+  createdAt DateTime  @default(now())
+  roles     String[]  @default([])
+  payments  Payment[]
+}
+
+model League {
+  id        String   @id @default(cuid())
+  name      String
+  season    String
+  createdAt DateTime @default(now())
+  teams     Team[]
+  games     Game[]
+}
+
+model Team {
+  id        String   @id @default(cuid())
+  name      String
+  leagueId  String
+  league    League   @relation(fields: [leagueId], references: [id])
+  players   Player[]
+  homeGames Game[]   @relation("GameHome")
+  awayGames Game[]   @relation("GameAway")
+}
+
+model Player {
+  id     String  @id @default(cuid())
+  name   String
+  email  String?
+  teamId String?
+  team   Team?   @relation(fields: [teamId], references: [id])
+}
+
+model Game {
+  id       String   @id @default(cuid())
+  leagueId String
+  homeId   String
+  awayId   String
+  startAt  DateTime
+  location String?
+
+  league League @relation(fields: [leagueId], references: [id])
+
+  // Same model referenced twice needs relation names on BOTH sides:
+  home Team @relation("GameHome", fields: [homeId], references: [id])
+  away Team @relation("GameAway", fields: [awayId], references: [id])
+
+  @@index([leagueId])
+  @@index([homeId])
+  @@index([awayId])
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  userId      String
+  amountCents Int
+  currency    String   @default("usd")
+  stripeId    String   @unique
+  status      String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
